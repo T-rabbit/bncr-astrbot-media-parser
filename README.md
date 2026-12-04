@@ -8,7 +8,7 @@
 
 - 支持抖音、B 站、小红书等上游 `astrbot_plugin_media_parser` 支持的分享链接；
 - 同一群聊的多条链接可并发解析：宿主默认最多同时处理 6 条消息，不再被单一全局派发锁串行化；
-- TikTok 短链在容器缺少系统 `curl` 时，使用带代理的 aiohttp 规范详情页回退抓取；TikTok 视频 Markdown 链接优先使用本机公网副本，避免 TikTok CDN 返回 403；
+- TikTok 短链在容器缺少系统 `curl` 时，使用带代理的 aiohttp 规范详情页回退抓取；TikTok 页面/媒体 CDN 被 WAF 或代理 IP 拦截时使用公开解析接口兜底，视频 Markdown 链接优先使用本机公网副本，避免 TikTok CDN 返回 403；
 - QQBot/QQ 群聊、私聊和 pgm 等平台按触发消息原路由回复；
 - 图片 Markdown：
   - 单图/多图统一 Markdown；

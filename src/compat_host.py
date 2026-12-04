@@ -53,6 +53,49 @@ async def _fetch_tiktok_page_with_aiohttp(parser, page_url: str):
             return None
 
 
+async def _fetch_tiktok_info_with_tikwm(parser, session, page_url: str):
+    """TikTok 页面/媒体 CDN 被 WAF 或代理 IP 拦截时的公开 API 后备。"""
+    from urllib.parse import quote
+
+    proxy = parser._get_proxy() if hasattr(parser, "_get_proxy") else None
+    api_url = "https://tikwm.com/api/?url=" + quote(page_url, safe="")
+    try:
+        async with session.get(
+            api_url, proxy=proxy,
+            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+        ) as response:
+            if response.status >= 400:
+                return None
+            payload = await response.json(content_type=None)
+    except Exception:
+        return None
+    data = (payload or {}).get("data") if isinstance(payload, dict) else None
+    if not isinstance(data, dict):
+        return None
+    play = str(data.get("play") or data.get("wmplay") or "").strip()
+    if not play:
+        return None
+    author = data.get("author") if isinstance(data.get("author"), dict) else {}
+    unique_id = str(author.get("unique_id") or "").strip()
+    nickname = str(author.get("nickname") or "").strip()
+    author_text = f"{nickname}(@{unique_id})" if unique_id else nickname
+    return {
+        "item_id": str(data.get("id") or ""),
+        "title": str(data.get("title") or "TikTok"),
+        "author": author_text or "TikTok",
+        "author_avatar_url": str(author.get("avatar") or ""),
+        "timestamp": parser._format_timestamp(data.get("create_time")),
+        "video_url_list": [play],
+        "image_url_lists": [],
+        "is_gallery": False,
+        "display_url": page_url,
+        "user_agent": str(getattr(parser, "tiktok_headers", {}).get("User-Agent") or "Mozilla/5.0"),
+        "use_image_proxy": bool(getattr(parser, "use_proxy", False)),
+        "use_video_proxy": bool(getattr(parser, "use_proxy", False)),
+        "proxy_url": proxy,
+    }
+
+
 def schema_defaults(schema: dict) -> dict:
     """提取 AstrBot 配置格式的默认值，不执行配置中的代码。"""
     result = {}
@@ -279,6 +322,15 @@ class PluginHost:
             for parser in getattr(manager, "parsers", ()) or ():
                 if getattr(parser, "name", "") == "tiktok":
                     parser.fetch_tiktok_page = types.MethodType(_fetch_tiktok_page_with_aiohttp, parser)
+                    original_fetch_info = parser.fetch_tiktok_info
+
+                    async def fetch_info_with_fallback(self, session, page_url, response_text=None, _original=original_fetch_info):
+                        result = await _original(session, page_url, response_text=response_text)
+                        if result:
+                            return result
+                        return await _fetch_tiktok_info_with_tikwm(self, session, page_url)
+
+                    parser.fetch_tiktok_info = types.MethodType(fetch_info_with_fallback, parser)
         except Exception:
             pass
         original = manager.parse_text
