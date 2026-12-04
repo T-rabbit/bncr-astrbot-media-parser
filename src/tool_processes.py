@@ -109,6 +109,52 @@ def _arguments(name, arguments, root):
     return result
 
 
+_CURL_FIXED_FLAGS = {"-L", "-sS", "--compressed"}
+_CURL_VALUE_FLAGS = {"--connect-timeout", "--max-time", "-A", "-H", "-x", "-w"}
+_TIKTOK_HOSTS = {"tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"}
+
+
+def _curl_arguments(program, arguments, root):
+    """只允许 TikTok 页面抓取所需的固定 curl 参数，不接受输出文件/上传/配置。"""
+    from urllib.parse import urlparse
+    args = [str(program)]
+    target = None
+    index = 0
+    while index < len(arguments):
+        value = str(arguments[index])
+        if value in _CURL_FIXED_FLAGS:
+            args.append(value)
+        elif value in _CURL_VALUE_FLAGS:
+            if index + 1 == len(arguments):
+                raise PermissionError("curl 参数缺少值")
+            index += 1
+            setting = str(arguments[index])
+            if value == "-w" and setting != "\n__CURL_EFFECTIVE_URL__:%{url_effective}":
+                raise PermissionError("未授权的 curl 写出格式")
+            if value in {"-A", "-H"} and ("\x00" in setting or "\n" in setting or "\r" in setting):
+                raise PermissionError("未授权的 curl 头部")
+            if value == "-x":
+                parsed_proxy = urlparse(setting)
+                if parsed_proxy.scheme not in {"http", "https"} or not parsed_proxy.hostname:
+                    raise PermissionError("未授权的 curl 代理")
+            args.extend((value, setting))
+        elif value.startswith("-"):
+            raise PermissionError("未验证的 curl 参数")
+        else:
+            if target is not None:
+                raise PermissionError("curl 只允许一个目标 URL")
+            parsed = urlparse(value)
+            host = (parsed.hostname or "").lower().strip(".")
+            if parsed.scheme not in {"http", "https"} or host not in _TIKTOK_HOSTS:
+                raise PermissionError("curl 只允许 TikTok 页面 URL")
+            target = value
+            args.append(value)
+        index += 1
+    if target is None:
+        raise PermissionError("curl 缺少目标 URL")
+    return args
+
+
 def install_tool_bridge():
     """全局薄包装只在本插件作用域生效，其他插件沿用原始API。"""
     if getattr(sys, _STATE, None):
@@ -119,13 +165,24 @@ def install_tool_bridge():
     @functools.wraps(original)
     async def create(program, *arguments, **kwargs):
         root = current_plugin_root()
-        if root is None or str(program) not in {"ffmpeg", "ffprobe"}:
+        if root is None:
             return await original(program, *arguments, **kwargs)
-        validated = _arguments(str(program), arguments, root)
-        prefix = ["-nostdin", "-protocol_whitelist", "file,pipe"] if str(program) == "ffmpeg" else ["-protocol_whitelist", "file,pipe"]
-        argv = tool_definition(root, str(program)) + prefix + validated
+        program_name = Path(str(program)).name
+        if program_name not in {"ffmpeg", "ffprobe", "curl"}:
+            return await original(program, *arguments, **kwargs)
         if any(key in kwargs for key in ("executable", "preexec_fn", "shell", "pass_fds", "env", "cwd")):
             raise PermissionError("不能覆盖受控媒体工具的运行环境")
+        if program_name == "curl":
+            argv = _curl_arguments(str(program), arguments, root)
+            environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
+                           "HOME": str(root / "tools/ffmpeg/home"),
+                           "TMPDIR": str(root / "tools/ffmpeg/tmp"),
+                           "XDG_CACHE_HOME": str(root / "tools/ffmpeg/cache")}
+            with _verified_process(argv[0], argv, str(root), environment):
+                return await original(*argv, cwd=str(root), env=environment, **kwargs)
+        validated = _arguments(program_name, arguments, root)
+        prefix = ["-nostdin", "-protocol_whitelist", "file,pipe"] if program_name == "ffmpeg" else ["-protocol_whitelist", "file,pipe"]
+        argv = tool_definition(root, program_name) + prefix + validated
         for name in ("tmp", "home", "cache"):
             (root / "tools/ffmpeg" / name).mkdir(parents=True, exist_ok=True)
         environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",

@@ -7,6 +7,7 @@ import re
 import threading
 import time
 import uuid
+from urllib.parse import urlparse
 
 from media_links import get_direct_links, get_image_links, get_video_cover_links
 
@@ -52,6 +53,7 @@ class OutboxSender:
                 self._retention = max(60, 300)
         self._links_sent = False
         self._video_index = 0
+        self._markdown_pending_links = []
 
     def __getattr__(self, name):
         return getattr(self._sender, name)
@@ -285,16 +287,26 @@ class OutboxSender:
         is_server_video = bool(is_qq_video and server_url and self._video_mode in {"server_and_link", "server_only"})
         if is_qq_video and self._video_mode in {"markdown_links", "cover_copy_links"} and links:
             # 视频统一用一条 Markdown 聚合，单视频和多视频都适用。
-            if not self._links_sent:
+            # 等最后一条视频到达后再发送，才能把所有本地副本的服务器地址一起列出。
+            direct = links[self._video_index] if self._video_index < len(links) else (links[0] if links else "")
+            chosen = direct
+            if local and retained and direct and "tiktok" in (urlparse(direct).hostname or "").lower():
+                server = self._server_url(retained)
+                if server:
+                    chosen = server
+            while len(self._markdown_pending_links) <= self._video_index:
+                self._markdown_pending_links.append("")
+            self._markdown_pending_links[self._video_index] = chosen
+            if self._video_index >= len(links) - 1 and not self._links_sent:
+                chosen_links = [
+                    self._markdown_pending_links[index] if index < len(self._markdown_pending_links) and self._markdown_pending_links[index] else link
+                    for index, link in enumerate(links)
+                ]
                 await self._send_markdown_video_links(
-                    links, get_video_cover_links(),
+                    chosen_links, get_video_cover_links(),
                     copy_links=self._video_mode == "cover_copy_links",
                 )
                 self._links_sent = True
-            try:
-                Path(outgoing["path"]).unlink()
-            except OSError:
-                pass
             self._record({"media_type": "video", "video_mode": self._video_mode,
                           "skipped_video": True, "sent_markdown_links": True,
                           "direct_link_count": len(links)})

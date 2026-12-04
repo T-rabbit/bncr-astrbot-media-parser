@@ -15,6 +15,44 @@ import sys
 logger = logging.getLogger("bncr.astrbot.host")
 
 
+async def _fetch_tiktok_page_with_aiohttp(parser, page_url: str):
+    """TikTok 页面的 aiohttp 后备抓取；上游默认依赖系统 curl，容器里可能没有。"""
+    import aiohttp
+    from urllib.parse import urlsplit, urlunsplit
+
+    headers = getattr(parser, "tiktok_headers", {})
+    proxy = parser._get_proxy() if hasattr(parser, "_get_proxy") else None
+    timeout = aiohttp.ClientTimeout(total=45)
+
+    def usable(text: str) -> bool:
+        return bool(text) and len(text) > 10000 and "Please wait..." not in text
+
+    async with aiohttp.ClientSession(timeout=timeout, requote_redirect_url=False) as session:
+        final_url = page_url
+        try:
+            async with session.get(page_url, headers=headers, proxy=proxy, allow_redirects=True) as response:
+                final_url = str(response.url)
+                text = await response.text()
+                if response.status < 400 and usable(text):
+                    return {"url": final_url, "html": text}
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            pass
+
+        # TikTok 会对短链/无参数页面返回 WAF 的 Please wait 页面；带 webapp 参数
+        # 的规范详情页在桌面 UA + 代理下通常能返回真实页面和 itemStruct。
+        parsed = urlsplit(final_url or page_url)
+        target = urlunsplit((parsed.scheme, parsed.netloc, parsed.path,
+                             "is_from_webapp=1&sender_device=pc", ""))
+        try:
+            async with session.get(target, headers=headers, proxy=proxy, allow_redirects=True) as response:
+                text = await response.text()
+                if response.status < 400 and usable(text):
+                    return {"url": str(response.url) or target, "html": text}
+                return {"url": str(response.url) or target, "html": text} if text else None
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return None
+
+
 def schema_defaults(schema: dict) -> dict:
     """提取 AstrBot 配置格式的默认值，不执行配置中的代码。"""
     result = {}
@@ -234,6 +272,15 @@ class PluginHost:
         manager = getattr(instance, "parser_manager", None)
         if manager is None or not hasattr(manager, "parse_text") or getattr(manager, "_bncr_direct_link_hook", False):
             return
+        # 上游 TikTok 解析优先调用系统 curl 规避 WAF；容器通常没有 curl，
+        # 在作用域内改用带代理的 aiohttp 页面抓取，仍把页面交给原解析逻辑。
+        try:
+            import types
+            for parser in getattr(manager, "parsers", ()) or ():
+                if getattr(parser, "name", "") == "tiktok":
+                    parser.fetch_tiktok_page = types.MethodType(_fetch_tiktok_page_with_aiohttp, parser)
+        except Exception:
+            pass
         original = manager.parse_text
 
         async def recording_parse_text(text, *args, **kwargs):
