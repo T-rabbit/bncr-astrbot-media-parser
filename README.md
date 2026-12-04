@@ -85,6 +85,10 @@ python3 -m pip install --break-system-packages 'aiohttp>=3.9' 'pillow>=10' 'cryp
 
 修改后下一条消息生效，不需要重启。配置格式错误时插件会返回处理失败提示，不会静默修改用户配置。
 
+## 可选：网页配置
+
+市场安装包默认只发布解析器单文件插件，配置通过 `settings.json` 修改。原项目的网页配置服务源码仍保留在仓库的 `web/` 和 `src/astrbot-config-*.js`，如需网页配置，可按 BNCR 插件目录部署伴生 JS 插件后重启；不部署网页服务不影响核心解析发送。
+
 ## 重要说明
 
 - 这是 **有限 AstrBot API 兼容层**，不是完整 AstrBot，不保证任意 AstrBot 插件可运行。
