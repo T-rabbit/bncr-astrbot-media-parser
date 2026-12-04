@@ -43,7 +43,7 @@ class PluginHost:
     """只加载管理员指定且位于专属目录内的插件，不扫描或自动安装代码。"""
 
     def __init__(self, plugin_root: Path, data_root: Path, *, context=None,
-                 self_id: str = "", timeout: float = 180, max_concurrency: int = 2,
+                 self_id: str = "", timeout: float = 180, max_concurrency: int = 6,
                   runtime_root=None, config_transform=None, media_types=("image", "video"),
                   message_preprocessor=None):
         if Path(plugin_root).is_symlink() or Path(data_root).is_symlink():
@@ -63,9 +63,31 @@ class PluginHost:
         self.instances = {}
         self._revisions = {}
         self._lock = asyncio.Lock()
-        # 生命周期替换与完整消息处理共用此锁，不在活跃回调中卸载模块。
-        self._dispatch_lock = asyncio.Lock()
         self._slots = asyncio.Semaphore(max_concurrency)
+        # 同一插件的“取实例并登记活跃”只短暂串行；消息处理允许并发。
+        # 配置热更新前等待所有正在使用旧实例的消息结束，避免中途卸载模块。
+        self._load_gates = {}
+        self._active_counts = {}
+        self._active_condition = asyncio.Condition()
+        self._closing = False
+
+    async def _enter_active(self, plugin_name: str) -> None:
+        async with self._active_condition:
+            self._active_counts[plugin_name] = self._active_counts.get(plugin_name, 0) + 1
+
+    async def _exit_active(self, plugin_name: str) -> None:
+        async with self._active_condition:
+            current = self._active_counts.get(plugin_name, 0)
+            if current <= 1:
+                self._active_counts.pop(plugin_name, None)
+            else:
+                self._active_counts[plugin_name] = current - 1
+            self._active_condition.notify_all()
+
+    async def _wait_active_zero(self, plugin_name: str) -> None:
+        async with self._active_condition:
+            while self._active_counts.get(plugin_name, 0):
+                await self._active_condition.wait()
 
     def scope(self):
         """仅为本插件代码启用上下文写入保护，不改变共享进程环境。"""
@@ -148,6 +170,8 @@ class PluginHost:
                 return self.instances[plugin_name]
             module_name = "bncr_astrbot_" + hashlib.sha256(str(directory).encode()).hexdigest()[:16]
             if plugin_name in self.instances:
+                # 新配置必须等旧配置的并发处理全部结束，再停止旧实例。
+                await self._wait_active_zero(plugin_name)
                 old_instance = self.instances[plugin_name]
                 try:
                     terminate = getattr(old_instance, "terminate", None)
@@ -200,8 +224,7 @@ class PluginHost:
         from media_links import clear_direct_links
         clear_direct_links()
         with self.scope():
-            async with self._dispatch_lock:
-                return await self._dispatch(plugin_name, sender)
+            return await self._dispatch(plugin_name, sender)
 
     @staticmethod
     def _install_direct_link_hook(instance):
@@ -267,37 +290,50 @@ class PluginHost:
 
         async with self._slots:
             async with asyncio.timeout(self.timeout):
-                instance = await self._load(plugin_name, refresh=True)
-                if self.message_preprocessor is not None:
-                    sender = await self.message_preprocessor(instance, sender)
-                    if sender is None:
+                gate = self._load_gates.setdefault(plugin_name, asyncio.Lock())
+                async with gate:
+                    if self._closing:
                         return None
-                event = AstrMessageEvent(sender, self_id=self.self_id,
-                                         media_types=self.media_types, media_root=self.runtime_root)
-                for handler in iter_handlers(instance):
-                    if not handler.matches(event):
-                        continue
-                    value = handler.callback(event)
-                    if inspect.isasyncgen(value):
-                        async for result in value:
+                    instance = await self._load(plugin_name, refresh=True)
+                    if self._closing:
+                        return None
+                    await self._enter_active(plugin_name)
+                try:
+                    if self.message_preprocessor is not None:
+                        sender = await self.message_preprocessor(instance, sender)
+                        if sender is None:
+                            return None
+                    event = AstrMessageEvent(sender, self_id=self.self_id,
+                                             media_types=self.media_types, media_root=self.runtime_root)
+                    for handler in iter_handlers(instance):
+                        if not handler.matches(event):
+                            continue
+                        value = handler.callback(event)
+                        if inspect.isasyncgen(value):
+                            async for result in value:
+                                if result is not None:
+                                    await event.send(result)
+                        elif inspect.isawaitable(value):
+                            result = await value
                             if result is not None:
                                 await event.send(result)
-                    elif inspect.isawaitable(value):
-                        result = await value
-                        if result is not None:
-                            await event.send(result)
-                    elif value is not None:
-                        await event.send(value)
-                    if event.is_stopped():
-                        break
-                if event.get_result() is not None:
-                    await event.send(event.get_result())
-                return event
+                        elif value is not None:
+                            await event.send(value)
+                        if event.is_stopped():
+                            break
+                    if event.get_result() is not None:
+                        await event.send(event.get_result())
+                    return event
+                finally:
+                    await self._exit_active(plugin_name)
 
     async def close(self):
+        async with self._active_condition:
+            self._closing = True
+            while any(self._active_counts.values()):
+                await self._active_condition.wait()
         with self.scope():
-            async with self._dispatch_lock:
-                await self._close()
+            await self._close()
 
     async def _close(self):
         """停止已加载插件；不删除插件、配置和用户缓存文件。"""

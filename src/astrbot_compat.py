@@ -31,7 +31,7 @@ if str(DEPS) not in sys.path:
 _host = None
 _lock = asyncio.Lock()
 logger = logging.getLogger("bncr.astrbot.entry")
-RUNTIME_VERSION = 11
+RUNTIME_VERSION = 12
 
 
 def _relay_media_base(value):
