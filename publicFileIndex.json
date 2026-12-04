@@ -1,0 +1,25 @@
+{
+  "annotation": "该文件由系统自动生成. 用于插件市场索引,请勿编辑该文件中的任何内容",
+  "T7OlM+RkDAMWrz56RkIRq7A5YZw=": {
+    "type": "github",
+    "name": "AstrBotMediaParser",
+    "author": "T-rabbit",
+    "team": "T-rabbit",
+    "version": "1.0.0",
+    "description": "在 BNCR 的 Bncr2python 运行时中兼容 AstrBot 媒体解析插件：解析分享链接并通过当前聊天平台发送媒体。",
+    "classification": [
+      "媒体解析"
+    ],
+    "filename": "AstrBotMediaParser.py",
+    "fileDir": "/plugins/python/AstrBotMediaParser.py",
+    "systemVersionRange": "",
+    "isCron": false,
+    "isAdapter": false,
+    "isMod": false,
+    "isService": false,
+    "isAuthentication": false,
+    "isEncPlugin": false,
+    "id": "T7OlM+RkDAMWrz56RkIRq7A5YZw=",
+    "isChatPlugin": true
+  }
+}

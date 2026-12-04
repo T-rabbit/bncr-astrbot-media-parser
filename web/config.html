@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>流媒体解析插件配置</title>
+  <link rel="stylesheet" href="/astrbot/assets/config.css">
+  <script src="/astrbot/assets/config.js" defer></script>
+</head>
+<body>
+  <main id="app" class="page-shell">
+    <section id="landingPage" class="panel landing" hidden>
+      <p class="eyebrow">AstrBot 插件管理</p>
+      <h1>配置页面</h1>
+      <p class="muted">请选择要配置的插件。</p>
+      <a class="button primary" href="/astrbot/astrbot_plugin_media_parser">流媒体解析插件配置</a>
+    </section>
+
+    <div id="configPage" hidden>
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">AstrBot · 插件设置</p>
+          <h1>流媒体解析</h1>
+          <p class="muted">管理触发、权限、消息输出与平台凭据。</p>
+        </div>
+        <span id="savedState" class="state-pill">尚未加载</span>
+      </header>
+
+      <section class="notice capability-notice" aria-label="能力说明">
+        <strong>能力说明</strong>
+        <p id="tool-capability">文字转图使用Pillow，不依赖浏览器或ffmpeg。解锁后显示媒体工具和运行版本状态；网页不会自动安装工具或重启机器人。</p>
+        <p>网页配置不会解除 BNCR 管理员权限限制。</p>
+      </section>
+
+      <section id="authPanel" class="panel auth-panel" aria-labelledby="authHeading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="authHeading">访问验证</h2>
+            <p class="muted">访问码仅保留在当前页面内存中，关闭或刷新页面后需要重新输入。</p>
+          </div>
+        </div>
+        <form id="authForm" class="auth-form" autocomplete="off">
+            <label class="control-label" for="accessCode">专属访问码</label>
+          <div class="auth-controls">
+            <input id="accessCode" name="access-code" data-compat-id="access-code" type="password" autocomplete="off" spellcheck="false" required>
+            <button id="unlockButton" data-compat-id="unlock" class="button primary" type="submit">解锁配置</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="messageBanner" class="message-banner" role="status" aria-live="polite" hidden></div>
+
+      <div id="workspace" hidden>
+        <section class="panel settings-panel" aria-labelledby="runtimeSettingsHeading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="runtimeSettingsHeading">BNCR 接入设置</h2>
+              <p class="muted">仅调整当前已配置的平台和开关，不会放宽 BNCR 管理员限制。</p>
+            </div>
+            <span class="apply-badge live">下一条消息生效</span>
+          </div>
+          <div class="runtime-grid">
+            <label class="toggle-row" for="settings-enabled">
+              <input id="settings-enabled" data-path="settings.enabled" type="checkbox">
+              <span><strong>启用解析</strong><small>启用兼容层的消息解析。</small></span>
+            </label>
+            <div class="platform-setting">
+              <span class="control-label">允许平台</span>
+              <div id="settings-platforms" class="inline-checks">
+                <label><input type="checkbox" data-path="settings.platforms" value="qq"> QQ</label>
+                <label><input type="checkbox" data-path="settings.platforms" value="qqBot"> QQ Bot</label>
+                <label><input type="checkbox" data-path="settings.platforms" value="pgm"> PGM</label>
+              </div>
+            </div>
+            <label class="field" for="settings-self-id">
+              <span class="field-label">自身 ID <span class="apply-badge restart">需重启</span></span>
+              <input id="settings-self-id" data-path="settings.self_id" type="text" autocomplete="off">
+              <small class="field-hint">修改后需重启 BNCR 生效。</small>
+            </label>
+            <label class="field" for="settings-video-mode">
+              <span class="field-label">视频发送方式</span>
+              <select id="settings-video-mode" data-path="settings.video_mode">
+                <option value="url_and_link">远程直链视频 + 下载直链（QQ 平台自行拉取，省流量）</option>
+                <option value="url_only">仅远程直链视频（不发下载直链）</option>
+                <option value="markdown_links">单视频/多视频：封面 + 点击播放 Markdown（不发视频）</option>
+                <option value="cover_copy_links">视频封面 + 可复制链接文本（不发视频）</option>
+                <option value="server_and_link">服务器直链视频 + 下载直链（本机缓存，QQ 拉取）</option>
+                <option value="server_only">仅服务器直链视频（不发下载直链）</option>
+                <option value="upload_and_link">上传视频 + 下载直链（QQ 分片上传）</option>
+                <option value="link_only">视频链接：仅发下载直链（不发视频）</option>
+              </select>
+              <small class="field-hint">远程直链：把解析到的原始 CDN 直链交给 QQ 平台拉取；服务器直链：把本机缓存文件通过下面的公网地址给 QQ 拉取；上传视频：走 QQ 分片上传。失败都会自动回退本机上传。</small>
+            </label>
+            <label class="field" for="settings-image-mode">
+              <span class="field-label">图片发送方式</span>
+              <select id="settings-image-mode" data-path="settings.image_mode">
+                <option value="original">保持原版图片发送</option>
+                <option value="markdown_album">单图片/多图片 Markdown（自动换行）</option>
+              </select>
+              <small class="field-hint">仅 QQBot/QQ。单图/多图都会发成 Markdown；多图统一约 96px 宽并放在同一行，由客户端自动换行。需要下面的“媒体公网访问地址”作为兜底；启用时会关闭分享卡合图，不影响文本/视频路径。</small>
+            </label>
+            <label class="field" for="settings-public-base-url">
+              <span class="field-label">媒体公网访问地址</span>
+              <input id="settings-public-base-url" data-path="settings.public_base_url" type="text" autocomplete="off" placeholder="https://bncr.cucc.734000.xyz:2083/"><small class="field-hint">仅“服务器直链”模式使用。填写反向代理的公开根地址（如 https://bncr.cucc.734000.xyz:2083/），程序会拼接 /astrbot/media/ 文件名。留空则服务器直链模式回退本机上传。</small>
+            </label>
+          </div>
+        </section>
+
+        <div class="toolbar panel">
+          <label class="search-box" for="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="searchInput" data-compat-id="search" type="search" placeholder="搜索配置项名称、路径或说明" autocomplete="off">
+          </label>
+          <div class="toolbar-actions">
+            <button id="refreshButton" data-compat-id="refresh" class="button secondary" type="button">刷新配置</button>
+          </div>
+        </div>
+
+        <div class="config-layout">
+          <nav id="sectionNav" class="section-nav panel" aria-label="配置分组"></nav>
+          <div id="configSections" class="config-sections" aria-live="polite"></div>
+        </div>
+
+        <footer class="save-bar panel">
+          <div class="save-status">
+            <span id="dirtyState" class="dirty-state">配置已保存</span>
+            <span id="applySummary" class="muted">插件参数保存后需重启 BNCR；接入设置下一条消息生效。</span>
+          </div>
+          <button id="saveButton" data-compat-id="save" class="button primary" type="button" disabled>保存配置</button>
+        </footer>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

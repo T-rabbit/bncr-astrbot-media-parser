@@ -1,0 +1,1493 @@
+{
+    "trigger": {
+        "description": "触发设置",
+        "type": "object",
+        "items": {
+            "auto_parse": {
+                "description": "自动解析链接",
+                "type": "bool",
+                "default": true
+            },
+            "reply_trigger": {
+                "description": "回复触发解析",
+                "type": "bool",
+                "hint": "引用含链接的消息并附关键词即可触发解析；与自动解析可同时开启。",
+                "default": false
+            },
+            "keywords": {
+                "description": "手动触发关键词",
+                "type": "list",
+                "hint": "自动解析关闭时用于普通消息；启用“回复触发解析”时也用于引用消息。消息包含任一关键词才触发；每项填写一个关键词。",
+                "items": {
+                    "type": "string"
+                },
+                "default": [
+                    "视频解析",
+                    "解析视频"
+                ]
+            }
+        }
+    },
+    "permissions": {
+        "description": "权限控制",
+        "type": "object",
+        "hint": "优先级：管理员 > 个人白名单 > 个人黑名单 > 群组白名单 > 群组黑名单。名单每项填写一个 ID。",
+        "items": {
+            "admin_id": {
+                "description": "管理员 ID",
+                "type": "string",
+                "hint": "最高权限（白名单限制对管理员豁免），接收私聊通知并自动加入白名单。",
+                "default": ""
+            },
+            "whitelist": {
+                "description": "白名单",
+                "type": "object",
+                "hint": "启用但不配置名单会禁止所有非管理员用户；用户和群组字段每项填写一个 ID。",
+                "items": {
+                    "enable": {
+                        "description": "启用",
+                        "type": "bool",
+                        "default": false
+                    },
+                    "user": {
+                        "description": "用户",
+                        "type": "list",
+                        "hint": "用户 ID，每项一个字符串。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": []
+                    },
+                    "group": {
+                        "description": "群组",
+                        "type": "list",
+                        "hint": "群组 ID，每项一个字符串。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": []
+                    }
+                }
+            },
+            "blacklist": {
+                "description": "黑名单",
+                "type": "object",
+                "hint": "用户和群组字段每项填写一个 ID。",
+                "items": {
+                    "enable": {
+                        "description": "启用",
+                        "type": "bool",
+                        "default": false
+                    },
+                    "user": {
+                        "description": "用户",
+                        "type": "list",
+                        "hint": "用户 ID，每项一个字符串。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": []
+                    },
+                    "group": {
+                        "description": "群组",
+                        "type": "list",
+                        "hint": "群组 ID，每项一个字符串。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": []
+                    }
+                }
+            }
+        }
+    },
+    "parsers": {
+        "description": "平台开关与输出模式",
+        "type": "object",
+        "hint": "分别选择发送文本和富媒体的平台。两项均未选择的平台关闭解析。",
+        "items": {
+            "text_platforms": {
+                "description": "发送文本的平台",
+                "type": "list",
+                "options": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "netease",
+                    "ximalaya",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "xiaoheihe",
+                    "xueqiu",
+                    "coolapk",
+                    "wechat",
+                    "zhihu",
+                    "tieba",
+                    "nga",
+                    "hupu",
+                    "douban",
+                    "v2ex",
+                    "juejin",
+                    "csdn",
+                    "cnblogs",
+                    "gitee",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "twitter",
+                    "pixiv",
+                    "github",
+                    "gitlab"
+                ],
+                "labels": [
+                    "B站",
+                    "抖音",
+                    "快手",
+                    "AcFun",
+                    "红果短剧",
+                    "网易云音乐",
+                    "喜马拉雅",
+                    "微博",
+                    "小红书",
+                    "闲鱼",
+                    "今日头条",
+                    "小黑盒",
+                    "雪球",
+                    "酷安",
+                    "微信",
+                    "知乎",
+                    "百度贴吧",
+                    "NGA",
+                    "虎扑",
+                    "豆瓣",
+                    "V2EX",
+                    "稀土掘金",
+                    "CSDN",
+                    "博客园",
+                    "Gitee",
+                    "TikTok",
+                    "YouTube",
+                    "Steam",
+                    "Twitter/X",
+                    "Pixiv",
+                    "GitHub",
+                    "GitLab"
+                ],
+                "default": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "netease",
+                    "ximalaya",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "xiaoheihe",
+                    "xueqiu",
+                    "coolapk",
+                    "wechat",
+                    "zhihu",
+                    "tieba",
+                    "nga",
+                    "hupu",
+                    "douban",
+                    "v2ex",
+                    "juejin",
+                    "csdn",
+                    "cnblogs",
+                    "gitee",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "twitter",
+                    "pixiv",
+                    "github",
+                    "gitlab"
+                ],
+                "hint": "选择该平台时发送标题、正文等文本信息。"
+            },
+            "media_platforms": {
+                "description": "发送富媒体的平台",
+                "type": "list",
+                "options": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "netease",
+                    "ximalaya",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "xiaoheihe",
+                    "xueqiu",
+                    "coolapk",
+                    "wechat",
+                    "zhihu",
+                    "tieba",
+                    "nga",
+                    "hupu",
+                    "douban",
+                    "v2ex",
+                    "juejin",
+                    "csdn",
+                    "cnblogs",
+                    "gitee",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "twitter",
+                    "pixiv",
+                    "github",
+                    "gitlab"
+                ],
+                "labels": [
+                    "B站",
+                    "抖音",
+                    "快手",
+                    "AcFun",
+                    "红果短剧",
+                    "网易云音乐",
+                    "喜马拉雅",
+                    "微博",
+                    "小红书",
+                    "闲鱼",
+                    "今日头条",
+                    "小黑盒",
+                    "雪球",
+                    "酷安",
+                    "微信",
+                    "知乎",
+                    "百度贴吧",
+                    "NGA",
+                    "虎扑",
+                    "豆瓣",
+                    "V2EX",
+                    "稀土掘金",
+                    "CSDN",
+                    "博客园",
+                    "Gitee",
+                    "TikTok",
+                    "YouTube",
+                    "Steam",
+                    "Twitter/X",
+                    "Pixiv",
+                    "GitHub",
+                    "GitLab"
+                ],
+                "default": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "netease",
+                    "ximalaya",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "xiaoheihe",
+                    "xueqiu",
+                    "coolapk",
+                    "wechat",
+                    "zhihu",
+                    "tieba",
+                    "nga",
+                    "hupu",
+                    "douban",
+                    "v2ex",
+                    "juejin",
+                    "csdn",
+                    "cnblogs",
+                    "gitee",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "twitter",
+                    "pixiv",
+                    "github",
+                    "gitlab"
+                ],
+                "hint": "选择该平台时发送图片、视频或音频。"
+            },
+            "video_without_text": {
+                "description": "有视频时只发富媒体",
+                "type": "list",
+                "options": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "xiaoheihe",
+                    "xueqiu",
+                    "wechat",
+                    "tieba",
+                    "hupu",
+                    "douban",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "twitter"
+                ],
+                "labels": [
+                    "B站",
+                    "抖音",
+                    "快手",
+                    "AcFun",
+                    "红果短剧",
+                    "微博",
+                    "小红书",
+                    "闲鱼",
+                    "今日头条",
+                    "小黑盒",
+                    "雪球",
+                    "微信",
+                    "百度贴吧",
+                    "虎扑",
+                    "豆瓣",
+                    "TikTok",
+                    "YouTube",
+                    "Steam",
+                    "Twitter/X"
+                ],
+                "default": [],
+                "hint": "仅对同时启用文本和富媒体的平台生效。解析到视频时省略正文；同时开启「视频仅发送封面」时，视频改发独立封面，作品另有配图时一并发送。没有视频时仍发送图文。"
+            }
+        }
+    },
+    "message": {
+        "description": "消息输出",
+        "type": "object",
+        "hint": "按文本元数据、富媒体、附加内容和发送行为分区；字段开关只影响展示，不隐藏错误与媒体状态。",
+        "items": {
+            "text_metadata": {
+                "description": "文本元数据",
+                "type": "object",
+                "hint": "选择显示内容、卡片版式、主题与字体。",
+                "items": {
+                    "fields": {
+                        "description": "消息显示内容",
+                        "type": "list",
+                        "options": [
+                            "title",
+                            "author",
+                            "timestamp",
+                            "original_link",
+                            "body",
+                            "summary"
+                        ],
+                        "labels": [
+                            "标题",
+                            "作者",
+                            "发布时间",
+                            "原始链接",
+                            "简介/正文",
+                            "AI 总结"
+                        ],
+                        "default": [
+                            "title",
+                            "author",
+                            "timestamp",
+                            "original_link",
+                            "body",
+                            "summary"
+                        ],
+                        "hint": "简介/正文与 AI 总结可分别选择。生成总结还需在「文本翻译与内容总结」中选择内容类型。",
+                        "render_type": "checkbox"
+                    },
+                    "render_to_image": {
+                        "description": "将文本元数据渲染为图片",
+                        "type": "bool",
+                        "hint": "将文本绘制为图片。同时输出正文和富媒体时，已识别位置的配图嵌入原文；生成失败会保留原消息。",
+                        "default": false
+                    },
+                    "render_layout": {
+                        "description": "图片版式",
+                        "type": "string",
+                        "options": [
+                            "文字卡",
+                            "分享卡"
+                        ],
+                        "default": "分享卡",
+                        "condition": {
+                            "render_to_image": true
+                        }
+                    },
+                    "render_style": {
+                        "description": "卡片主题",
+                        "type": "string",
+                        "condition": {
+                            "render_to_image": true
+                        },
+                        "options": [
+                            "玫瑰便签",
+                            "雾灰简约",
+                            "深蓝磨砂",
+                            "浅棕细纹纸"
+                        ],
+                        "default": "玫瑰便签"
+                    },
+                    "render_font_family": {
+                        "description": "卡片字体",
+                        "type": "string",
+                        "condition": {
+                            "render_to_image": true
+                        },
+                        "options": [
+                            "思源黑体",
+                            "思源宋体",
+                            "霞鹜文楷"
+                        ],
+                        "hint": "本地缺少所选字体时自动下载。设置了 ASTRBOT_MEDIA_PARSER_FONT 时优先使用指定字体。",
+                        "default": "思源宋体"
+                    },
+                    "share_cover": {
+                        "description": "分享卡显示封面与图集",
+                        "type": "bool",
+                        "hint": "在分享卡内展示视频封面和图集。随视频展示的封面仅作预览；选择「视频仅发送封面」时可引用取回封面。关闭后，独立图集按「图片发送方式」另发。正文插图保留在原文位置，仓库 README 截图始终独立输出。",
+                        "default": true,
+                        "condition": {
+                            "render_to_image": true,
+                            "render_layout": "分享卡"
+                        }
+                    },
+                    "original_keyword": {
+                        "description": "引用取原图关键词",
+                        "type": "string",
+                        "default": "原图",
+                        "hint": "引用解析结果并发送此关键词，可按顺序取回图集、正文配图，以及替代视频发送的封面。原图保留一小时，关闭转图后仍可取回有效记录。留空关闭。",
+                        "condition": {
+                            "render_to_image": true
+                        }
+                    },
+                    "link_keyword": {
+                        "description": "引用取链接关键词",
+                        "type": "string",
+                        "default": "链接",
+                        "hint": "引用分享卡并发送此关键词，可取回正文中的网址及说明。有效期一小时，留空关闭。",
+                        "condition": {
+                            "render_to_image": true,
+                            "render_layout": "分享卡"
+                        }
+                    },
+                    "show_render_details": {
+                        "description": "展开排版设置",
+                        "type": "bool",
+                        "default": false,
+                        "hint": "仅控制配置项的展开显示，收起后仍按已保存的配置运行。",
+                        "condition": {
+                            "render_to_image": true
+                        }
+                    },
+                    "render_font_size": {
+                        "description": "图片字体大小",
+                        "type": "int",
+                        "condition": {
+                            "render_to_image": true,
+                            "show_render_details": true
+                        },
+                        "hint": "有效范围 16–42，数值越大图片越长。",
+                        "default": 24,
+                        "slider": {
+                            "min": 16,
+                            "max": 42,
+                            "step": 1
+                        }
+                    },
+                    "render_line_spacing": {
+                        "description": "图片行距",
+                        "type": "float",
+                        "condition": {
+                            "render_to_image": true,
+                            "show_render_details": true
+                        },
+                        "hint": "行高相对文字高度的倍数，有效范围 1.0–3.0；数值越大行与行越疏。",
+                        "default": 1.55,
+                        "slider": {
+                            "min": 1.0,
+                            "max": 3.0,
+                            "step": 0.05
+                        }
+                    },
+                    "render_paragraph_spacing": {
+                        "description": "图片段落间距",
+                        "type": "float",
+                        "condition": {
+                            "render_to_image": true,
+                            "show_render_details": true
+                        },
+                        "hint": "段落之间空行的高度相对行高的倍数，有效范围 0–3.0；填 0 时段落之间不留空白。",
+                        "default": 0.5,
+                        "slider": {
+                            "min": 0.0,
+                            "max": 3.0,
+                            "step": 0.1
+                        }
+                    },
+                    "render_paginate": {
+                        "description": "长图自动分页",
+                        "type": "bool",
+                        "hint": "默认关闭，文本图片和 README 截图保留为整张长图；开启后，高度超过 1800 像素时拆分为多张依次发送。此设置也适用于未开启文本转图片的 README 截图。",
+                        "default": false
+                    },
+                    "render_separate_sections": {
+                        "description": "正文、热评与翻译分区渲染",
+                        "type": "bool",
+                        "condition": {
+                            "render_to_image": true,
+                            "show_render_details": true
+                        },
+                        "hint": "开启后每条解析结果的基础文本、热评和翻译分别渲染为独立图片，并在各自原本的位置发送，不再合并为一张；可与长图自动分页同时使用。",
+                        "default": false
+                    }
+                }
+            },
+            "media_display": {
+                "description": "富媒体展示",
+                "type": "object",
+                "items": {
+                    "video_cover_only": {
+                        "description": "视频仅发送封面",
+                        "type": "bool",
+                        "hint": "开启后不发送视频节点；每个视频会改为发送封面图片。解析结果有封面时直接使用封面，否则通过本地流式中继尝试截取视频第一帧；需要可用缓存目录和 ffmpeg，输入受下载大小硬限制。",
+                        "default": false
+                    },
+                    "audio_send_mode": {
+                        "description": "音频发送方式",
+                        "type": "string",
+                        "options": [
+                            "语音",
+                            "文件"
+                        ],
+                        "hint": "语音以聊天语音发送，格式转换可能需要 ffmpeg；文件保留原始音频。两种方式均单独发送，实际限制由聊天平台决定。",
+                        "default": "语音"
+                    },
+                    "interleave_images": {
+                        "description": "正文与配图按原文顺序穿插",
+                        "type": "bool",
+                        "hint": "以消息发送时，开启后按原文顺序交替发送正文段落和配图；渲染为图片时自动将这些配图嵌入正文，需同时显示简介/正文并发送富媒体；其余内容保持原有发送方式。目前支持 AcFun 文章、今日头条、小黑盒帖子、雪球、酷安图文与转发、微信公众号、知乎、百度贴吧、NGA、虎扑、豆瓣、V2EX、稀土掘金、CSDN、博客园与 Steam 社区指南 / 创意工坊。",
+                        "default": true
+                    },
+                    "image_send_mode": {
+                        "description": "图片发送方式",
+                        "type": "string",
+                        "options": [
+                            "保持原方式",
+                            "多图一条",
+                            "逐张发送"
+                        ],
+                        "hint": "默认普通图集多图一条，分享卡与另发的图集分组。正文穿插和卡片分页保持顺序。可选择多图一条或逐张发送，合并转发时同样按组排列。",
+                        "default": "保持原方式"
+                    }
+                }
+            },
+            "hot_comments": {
+                "description": "附加内容：热评",
+                "type": "object",
+                "hint": "设置条数与平台例外。只读取解析器实际支持的评论或弹幕。",
+                "items": {
+                    "count": {
+                        "description": "热评条数",
+                        "type": "int",
+                        "hint": "填 0 不获取热评；大于 0 后按平台开关选择来源。实际数量受平台公开范围、分页和风控限制，可能少于设置值。",
+                        "default": 3
+                    },
+                    "excluded": {
+                        "description": "不显示热评的平台",
+                        "type": "list",
+                        "options": [
+                            "bilibili",
+                            "douyin",
+                            "acfun",
+                            "hongguo",
+                            "netease",
+                            "ximalaya",
+                            "weibo",
+                            "xiaohongshu",
+                            "xianyu",
+                            "toutiao",
+                            "xiaoheihe",
+                            "xueqiu",
+                            "coolapk",
+                            "zhihu",
+                            "tieba",
+                            "nga",
+                            "hupu",
+                            "douban",
+                            "v2ex",
+                            "juejin",
+                            "csdn",
+                            "gitee",
+                            "tiktok",
+                            "youtube",
+                            "steam",
+                            "twitter",
+                            "pixiv",
+                            "github",
+                            "gitlab"
+                        ],
+                        "labels": [
+                            "B站",
+                            "抖音",
+                            "AcFun",
+                            "红果短剧",
+                            "网易云音乐",
+                            "喜马拉雅",
+                            "微博",
+                            "小红书",
+                            "闲鱼",
+                            "今日头条",
+                            "小黑盒",
+                            "雪球",
+                            "酷安",
+                            "知乎",
+                            "百度贴吧",
+                            "NGA",
+                            "虎扑",
+                            "豆瓣",
+                            "V2EX",
+                            "稀土掘金",
+                            "CSDN",
+                            "Gitee",
+                            "TikTok",
+                            "YouTube",
+                            "Steam",
+                            "Twitter/X",
+                            "Pixiv",
+                            "GitHub",
+                            "GitLab"
+                        ],
+                        "default": [],
+                        "hint": "默认所有支持评论且开启文本的平台都可显示；条数为 0 时全部关闭。"
+                    }
+                }
+            },
+            "reaction": {
+                "description": "发送行为：识别后表情回应",
+                "type": "object",
+                "hint": "识别到可处理的链接或卡片后，对原群消息点表情；与解析并行，解析结束时取消未完成回应，需要 NapCat 等支持该接口的 OneBot 协议端。",
+                "items": {
+                    "enable": {
+                        "description": "识别后表情回应",
+                        "type": "bool",
+                        "default": false
+                    },
+                    "emoji_ids": {
+                        "description": "回应表情 ID 列表（最多 5 个）",
+                        "type": "list",
+                        "hint": "空列表不回应；默认草莓=127827。常用：棒棒糖=147、OK=124、赞=76、爱心=66。",
+                        "default": [
+                            127827
+                        ],
+                        "condition": {
+                            "enable": true
+                        }
+                    },
+                    "strategy": {
+                        "description": "回应策略",
+                        "type": "string",
+                        "hint": "随机：每条消息抽一个；依次回应：对同一消息按列表依次回应，间隔 0.5 秒。",
+                        "options": [
+                            "随机",
+                            "依次回应"
+                        ],
+                        "default": "随机",
+                        "condition": {
+                            "enable": true
+                        }
+                    }
+                }
+            },
+            "opening": {
+                "description": "发送行为：开场语",
+                "type": "object",
+                "hint": "每条通过触发与频率限制的可解析链接开始解析时发送一次；归档命令使用单独的打包文本。",
+                "items": {
+                    "enable": {
+                        "description": "发送开场语",
+                        "type": "bool",
+                        "default": false
+                    },
+                    "content": {
+                        "description": "开场语内容",
+                        "type": "string",
+                        "condition": {
+                            "enable": true
+                        },
+                        "default": "流媒体解析bot为您服务 ٩( 'ω' )و"
+                    },
+                    "archive_content": {
+                        "description": "打包自定义文本回复",
+                        "type": "string",
+                        "condition": {
+                            "enable": true
+                        },
+                        "hint": "发送归档命令开始打包时发送；与普通解析共用上面的开场语开关。",
+                        "default": "正在为您打包，请稍候..."
+                    }
+                }
+            },
+            "packing": {
+                "description": "发送行为：消息聚合",
+                "type": "object",
+                "hint": "控制是否使用合并转发消息；ZIP 归档独立于此设置。NapCat 存在兼容问题，请按需启用。",
+                "items": {
+                    "mode": {
+                        "description": "聚合模式",
+                        "type": "string",
+                        "options": [
+                            "不聚合",
+                            "全部聚合",
+                            "按条件聚合"
+                        ],
+                        "default": "不聚合"
+                    },
+                    "zip_command": {
+                        "description": "旧归档命令（自动迁移）",
+                        "type": "string",
+                        "default": "",
+                        "invisible": true
+                    },
+                    "thresholds": {
+                        "description": "按条件聚合阈值",
+                        "type": "object",
+                        "hint": "仅在选择“按条件聚合”时生效；0 = 不按该项触发。",
+                        "condition": {
+                            "mode": "按条件聚合"
+                        },
+                        "items": {
+                            "image_count": {
+                                "description": "图片数量",
+                                "type": "int",
+                                "hint": "图片总数达到该值时聚合；0 = 不按图片数触发",
+                                "default": 3
+                            },
+                            "video_count": {
+                                "description": "视频数量",
+                                "type": "int",
+                                "hint": "视频总数达到该值时聚合；0 = 不按视频数触发",
+                                "default": 2
+                            },
+                            "node_count": {
+                                "description": "节点数量",
+                                "type": "int",
+                                "hint": "文本、图片和视频节点总数达到该值时聚合；0 = 不按节点数触发",
+                                "default": 5
+                            }
+                        }
+                    },
+                    "show_details": {
+                        "description": "展开转发文本设置",
+                        "type": "bool",
+                        "default": false,
+                        "hint": "仅控制配置项的展开显示，收起后仍按已保存的配置运行。"
+                    },
+                    "forward_text_length": {
+                        "description": "合并转发文本分段长度",
+                        "type": "int",
+                        "hint": "每个转发文本节点的字数上限，范围 1–4000，默认 4000；协议端发送长文失败时可调低，例如 1000。保留全文，仍发送为同一张合并转发卡片。",
+                        "default": 4000,
+                        "condition": {
+                            "show_details": true
+                        }
+                    }
+                }
+            },
+            "archive": {
+                "description": "导出行为：ZIP 归档",
+                "type": "object",
+                "hint": "ZIP 归档与聊天消息聚合相互独立。",
+                "items": {
+                    "command": {
+                        "description": "引用链接归档命令",
+                        "type": "string",
+                        "hint": "引用含可解析链接的消息并单独发送此命令，将解析详情和可下载媒体导出为 ZIP；留空关闭。命令不能与清缓存命令相同。",
+                        "default": ""
+                    },
+                    "max_total_size_mb": {
+                        "description": "归档媒体总大小上限（MB）",
+                        "type": "float",
+                        "hint": "仅在填写归档命令后有作用。所有待归档媒体总大小超过该值时拒绝创建 ZIP；有效范围 1–4096 MB。",
+                        "default": 1024.0
+                    }
+                }
+            },
+            "quote_user_message": {
+                "description": "引用用户消息",
+                "type": "bool",
+                "hint": "仅普通逐条发送时生效；聚合和 ZIP 不引用。只让文本元数据节点引用对应用户消息，媒体节点不引用。",
+                "default": false
+            }
+        }
+    },
+    "translation": {
+        "description": "文本翻译与内容总结",
+        "type": "object",
+        "hint": "翻译与内容总结可独立启用，共用所选模型。",
+        "items": {
+            "summary_categories": {
+                "description": "总结内容类型",
+                "type": "list",
+                "options": [
+                    "article",
+                    "post",
+                    "gallery",
+                    "item",
+                    "repository",
+                    "issue"
+                ],
+                "labels": [
+                    "文章与回答",
+                    "帖子与动态",
+                    "图集与作品",
+                    "商品与条目",
+                    "代码仓库",
+                    "Issue 与工单"
+                ],
+                "default": [],
+                "hint": "空选关闭。所选平台需启用文本输出，并在「消息显示内容」勾选「AI 总结」。",
+                "render_type": "checkbox"
+            },
+            "summary_read_images": {
+                "description": "总结时读取配图",
+                "type": "bool",
+                "default": true,
+                "hint": "开启时每条最多读取四张适用配图并提交给模型。关闭后只提交文字资料。"
+            },
+            "summary_exclusions": {
+                "description": "排除范围",
+                "type": "list",
+                "options": [
+                    "bilibili",
+                    "douyin",
+                    "kuaishou",
+                    "acfun",
+                    "hongguo",
+                    "netease",
+                    "ximalaya",
+                    "weibo",
+                    "xiaohongshu",
+                    "xianyu",
+                    "toutiao",
+                    "toutiao.article",
+                    "toutiao.post",
+                    "xiaoheihe",
+                    "xiaoheihe.post",
+                    "xiaoheihe.game",
+                    "xueqiu",
+                    "xueqiu.post",
+                    "xueqiu.article",
+                    "coolapk",
+                    "coolapk.post",
+                    "coolapk.gallery",
+                    "coolapk.article",
+                    "coolapk.reply",
+                    "coolapk.question",
+                    "coolapk.vote",
+                    "coolapk.app",
+                    "coolapk.user",
+                    "coolapk.topic",
+                    "coolapk.product",
+                    "coolapk.collection",
+                    "coolapk.dyh",
+                    "wechat",
+                    "wechat.article",
+                    "wechat.gallery",
+                    "zhihu",
+                    "zhihu.answer",
+                    "zhihu.column",
+                    "tieba",
+                    "nga",
+                    "hupu",
+                    "douban",
+                    "douban.item",
+                    "douban.article",
+                    "douban.post",
+                    "douban.gallery",
+                    "douban.reading",
+                    "v2ex",
+                    "juejin",
+                    "csdn",
+                    "cnblogs",
+                    "gitee",
+                    "gitee.repo",
+                    "gitee.issue",
+                    "tiktok",
+                    "youtube",
+                    "steam",
+                    "steam.game",
+                    "steam.guide",
+                    "steam.workshop",
+                    "twitter",
+                    "twitter.post",
+                    "twitter.article",
+                    "pixiv",
+                    "github",
+                    "github.repo",
+                    "github.issue",
+                    "gitlab",
+                    "gitlab.repo",
+                    "gitlab.issue"
+                ],
+                "labels": [
+                    "B站 · 全部",
+                    "抖音 · 全部",
+                    "快手 · 全部",
+                    "AcFun · 全部",
+                    "红果短剧 · 全部",
+                    "网易云音乐 · 全部",
+                    "喜马拉雅 · 全部",
+                    "微博 · 全部",
+                    "小红书 · 全部",
+                    "闲鱼 · 全部",
+                    "今日头条 · 全部",
+                    "今日头条 · 文章",
+                    "今日头条 · 微头条",
+                    "小黑盒 · 全部",
+                    "小黑盒 · BBS 帖子",
+                    "小黑盒 · 游戏详情",
+                    "雪球 · 全部",
+                    "雪球 · 帖子与转发",
+                    "雪球 · 长文",
+                    "酷安 · 全部",
+                    "酷安 · 动态与转发",
+                    "酷安 · 酷图",
+                    "酷安 · 图文长文",
+                    "酷安 · 指定评论",
+                    "酷安 · 问答",
+                    "酷安 · 投票",
+                    "酷安 · 应用与游戏",
+                    "酷安 · 用户概况",
+                    "酷安 · 话题",
+                    "酷安 · 产品",
+                    "酷安 · 收藏单",
+                    "酷安 · 看看号",
+                    "微信 · 全部",
+                    "微信 · 公众号文章",
+                    "微信 · 公众号图集",
+                    "知乎 · 全部",
+                    "知乎 · 指定回答",
+                    "知乎 · 专栏文章",
+                    "百度贴吧 · 全部",
+                    "NGA · 全部",
+                    "虎扑 · 全部",
+                    "豆瓣 · 全部",
+                    "豆瓣 · 条目与活动",
+                    "豆瓣 · 长评与日记",
+                    "豆瓣 · 讨论与短评",
+                    "豆瓣 · 照片与相册",
+                    "豆瓣 · 阅读作品介绍",
+                    "V2EX · 全部",
+                    "稀土掘金 · 全部",
+                    "CSDN · 全部",
+                    "博客园 · 全部",
+                    "Gitee · 全部",
+                    "Gitee · 仓库",
+                    "Gitee · Issue",
+                    "TikTok · 全部",
+                    "YouTube · 全部",
+                    "Steam · 全部",
+                    "Steam · 商店游戏",
+                    "Steam · 指南",
+                    "Steam · 创意工坊物品与合集",
+                    "Twitter/X · 全部",
+                    "Twitter/X · 推文",
+                    "Twitter/X · 长文 Article",
+                    "Pixiv · 全部",
+                    "GitHub · 全部",
+                    "GitHub · 仓库",
+                    "GitHub · Issue",
+                    "GitLab · 全部",
+                    "GitLab · 仓库",
+                    "GitLab · Issue"
+                ],
+                "default": [],
+                "hint": "搜索平台或链接类型。命中任一排除项即跳过总结。"
+            },
+            "enable": {
+                "description": "启用翻译",
+                "type": "bool",
+                "default": false
+            },
+            "content_scope": {
+                "description": "翻译范围",
+                "type": "string",
+                "condition": {
+                    "enable": true
+                },
+                "options": [
+                    "仅正文",
+                    "正文和标题"
+                ],
+                "hint": "仅正文只翻译简介/正文；正文和标题会同时翻译标题和简介/正文；热评不翻译。仅启用翻译后生效。",
+                "default": "正文和标题"
+            },
+            "target_language": {
+                "description": "目标语言",
+                "type": "string",
+                "condition": {
+                    "enable": true
+                },
+                "options": [
+                    "简体中文",
+                    "繁体中文",
+                    "English",
+                    "日本語",
+                    "한국어",
+                    "Español",
+                    "Français",
+                    "Deutsch",
+                    "Русский",
+                    "Português"
+                ],
+                "default": "简体中文"
+            },
+            "llm": {
+                "description": "大模型接口",
+                "type": "object",
+                "items": {
+                    "provider_source": {
+                        "description": "大模型提供商",
+                        "type": "string",
+                        "options": [
+                            "AstrBot 内置提供商",
+                            "插件自定义提供商"
+                        ],
+                        "hint": "供翻译与内容总结使用。可选择 AstrBot 已配置的大模型，也可配置 OpenAI 兼容接口或 Ollama。",
+                        "default": "AstrBot 内置提供商"
+                    },
+                    "astrbot_provider": {
+                        "description": "AstrBot 内置提供商",
+                        "type": "object",
+                        "hint": "当“大模型提供商”选择 AstrBot 内置提供商时生效",
+                        "condition": {
+                            "provider_source": "AstrBot 内置提供商"
+                        },
+                        "items": {
+                            "provider_id": {
+                                "description": "选择 AstrBot AI",
+                                "type": "string",
+                                "hint": "点击按钮选择 AstrBot 中已配置的 LLM；留空时尝试使用当前会话正在使用的 LLM",
+                                "_special": "select_provider",
+                                "default": ""
+                            }
+                        }
+                    },
+                    "custom_provider": {
+                        "description": "自定义提供商",
+                        "type": "object",
+                        "hint": "当“大模型提供商”选择插件自定义提供商时生效",
+                        "condition": {
+                            "provider_source": "插件自定义提供商"
+                        },
+                        "items": {
+                            "provider": {
+                                "description": "厂商/接口类型",
+                                "type": "string",
+                                "options": [
+                                    "自定义 OpenAI 兼容",
+                                    "OpenAI",
+                                    "DeepSeek",
+                                    "Moonshot / Kimi",
+                                    "阿里云百炼 / 通义千问",
+                                    "智谱 AI / GLM",
+                                    "火山引擎方舟 / 豆包",
+                                    "OpenRouter",
+                                    "SiliconFlow",
+                                    "Ollama"
+                                ],
+                                "default": "自定义 OpenAI 兼容"
+                            },
+                            "base_url": {
+                                "description": "Base URL",
+                                "type": "string",
+                                "hint": "预设厂商可留空；自定义 OpenAI 兼容、中转或私有部署请填写对应接口地址。仅选择“插件自定义提供商”时生效。",
+                                "default": ""
+                            },
+                            "api_key": {
+                                "description": "API Key",
+                                "type": "string",
+                                "hint": "仅本地使用，不会写入运行日志；仅选择“插件自定义提供商”时生效。",
+                                "default": "",
+                                "secret": true
+                            },
+                            "model": {
+                                "description": "模型",
+                                "type": "string",
+                                "hint": "填写所选厂商的模型名，例如 deepseek-chat、qwen-plus、gpt-4o-mini 或本地 Ollama 模型；切换厂商不会自动修改此值。",
+                                "default": ""
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "parse_rate_limit": {
+        "description": "解析频率限制",
+        "type": "object",
+        "hint": "同链接和同用户分别计数；次数或时间窗为 0 即关闭对应限制。",
+        "items": {
+            "same_link": {
+                "description": "同链接限制",
+                "type": "object",
+                "hint": "链接会先清洗为标准链接，过滤分享者、来源和追踪参数后再计数。",
+                "items": {
+                    "max_count": {
+                        "description": "最多解析次数",
+                        "type": "int",
+                        "hint": "同一标准链接在时间窗内最多解析的次数；0 = 不限制",
+                        "default": 0
+                    },
+                    "window_seconds": {
+                        "description": "时间窗秒数",
+                        "type": "int",
+                        "hint": "必须大于 0；填 0 会关闭此限制。只统计该秒数内的记录，也用于自动裁剪持久化记录。",
+                        "default": 3600
+                    }
+                }
+            },
+            "same_user": {
+                "description": "同用户限制",
+                "type": "object",
+                "hint": "按消息发送者 ID 计数；一条消息内解析多个链接会分别计数。",
+                "items": {
+                    "max_count": {
+                        "description": "最多解析次数",
+                        "type": "int",
+                        "hint": "同一用户在时间窗内最多解析的链接数；0 = 不限制",
+                        "default": 0
+                    },
+                    "window_seconds": {
+                        "description": "时间窗秒数",
+                        "type": "int",
+                        "hint": "必须大于 0；填 0 会关闭此限制。只统计该秒数内的记录，也用于自动裁剪持久化记录。",
+                        "default": 3600
+                    }
+                }
+            }
+        }
+    },
+    "bilibili_enhanced": {
+        "description": "B站增强",
+        "type": "object",
+        "hint": "启用 Cookie 后才会使用 Cookie、画质和管理员协助设置；需要可用的媒体缓存目录。",
+        "items": {
+            "use_cookie": {
+                "description": "携带 Cookie 解析",
+                "type": "bool",
+                "hint": "使用账号 Cookie 解析 B站资源，画质受账号权限与片源限制；私密凭据仅供本地请求使用。",
+                "default": false
+            },
+            "cookie": {
+                "description": "Cookie",
+                "type": "string",
+                "hint": "仅本地使用，不要公开分享；“携带 Cookie 解析”关闭时忽略。",
+                "condition": {
+                    "use_cookie": true
+                },
+                "default": "",
+                "secret": true
+            },
+            "max_quality": {
+                "description": "最高画质",
+                "type": "string",
+                "condition": {
+                    "use_cookie": true
+                },
+                "options": [
+                    "不限制",
+                    "4K",
+                    "1080P60",
+                    "1080P+",
+                    "1080P",
+                    "720P",
+                    "480P",
+                    "360P"
+                ],
+                "hint": "实际画质取决于账号权限和视频源",
+                "default": "不限制"
+            },
+            "admin_assist": {
+                "description": "管理员协助登录",
+                "type": "object",
+                "hint": "仅在“携带 Cookie 解析”开启且媒体缓存可用时生效；Cookie 失效时私聊管理员协助重新登录。",
+                "condition": {
+                    "use_cookie": true
+                },
+                "items": {
+                    "enable": {
+                        "description": "启用",
+                        "type": "bool",
+                        "default": false
+                    },
+                    "reply_timeout_minutes": {
+                        "description": "回复超时（分钟）",
+                        "type": "int",
+                        "hint": "等待管理员回复的最长时间，必须大于 0。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "default": 1440
+                    },
+                    "request_cooldown_minutes": {
+                        "description": "请求冷却（分钟）",
+                        "type": "int",
+                        "hint": "自动检测再次发起协助登录前的间隔，必须大于 0；管理员主动更新指令不受此冷却限制。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "default": 1440
+                    },
+                    "command": {
+                        "description": "主动更新 Cookie 指令",
+                        "type": "string",
+                        "hint": "管理员私聊发送此指令即可直接发送 B 站登录二维码；留空可关闭指令入口。",
+                        "condition": {
+                            "enable": true
+                        },
+                        "default": "B站更新Cookie"
+                    }
+                }
+            }
+        }
+    },
+    "wechat": {
+        "description": "微信设置",
+        "type": "object",
+        "hint": "支持公众号文章及视频号分享链接。公众号图文无需 Cookie；图片和视频号视频下载需要可用缓存目录。",
+        "items": {
+            "yuanbao_cookie": {
+                "description": "腾讯元宝 Cookie",
+                "type": "string",
+                "hint": "仅供视频号使用，公众号无需填写。登录 yuanbao.tencent.com 后，从浏览器开发者工具 Network 中复制该站点请求的完整 Cookie 头；用于视频号短链解析，失效后需手动更新。已带有效 token 和 eid 的预览长链可不填写。",
+                "default": "",
+                "secret": true
+            }
+        }
+    },
+    "steam": {
+        "description": "Steam 设置",
+        "type": "object",
+        "hint": "Steam 游戏页默认使用 Steam 官方接口；开启后改用小黑盒完整游戏路径，可获得更多评分、在线人数和统计信息。指南与创意工坊页面不受此开关影响。",
+        "items": {
+            "use_xiaoheihe": {
+                "description": "使用小黑盒路径解析 Steam 游戏页",
+                "type": "bool",
+                "default": false
+            }
+        }
+    },
+    "pixiv": {
+        "description": "Pixiv 设置",
+        "type": "object",
+        "hint": "Pixiv 解析需要 Cookie 才能获取原图；无 Cookie 也能解析但可能仅返回缩略图。",
+        "items": {
+            "cookie": {
+                "description": "Pixiv Cookie",
+                "type": "string",
+                "hint": "包含 PHPSESSID 的完整 Cookie 字符串；仅本地使用，不要公开分享。登录 pixiv.net 后从浏览器开发者工具复制。",
+                "default": "",
+                "secret": true
+            }
+        }
+    },
+    "download": {
+        "description": "下载与缓存",
+        "type": "object",
+        "hint": "控制下载并发、大小限制和本地缓存。非 Docker 环境使用 AstrBot 插件数据目录。",
+        "items": {
+            "max_video_size_mb": {
+                "description": "视频大小上限（MB）",
+                "type": "float",
+                "hint": "普通视频先预检；DASH/M3U8 下载后按实际大小兜底；填 0 不限制。",
+                "default": 300.0
+            },
+            "max_video_duration_seconds": {
+                "description": "视频时长上限（秒）",
+                "type": "int",
+                "hint": "默认 0 不限制，推荐设置 300 秒。仅跳过已知时长超限的单个视频，保留正文与其他媒体；试看按可播放时长判断。未知时长、多视频、仅发送封面和独立音频不受此项限制。",
+                "default": 0,
+                "min": 0
+            },
+            "max_audio_size_mb": {
+                "description": "音频大小上限（MB）",
+                "type": "float",
+                "hint": "音频下载前和下载过程中均检查；默认 30 MB，填 0 仅保留 128 MB 安全上限。聊天平台可能有更小的大小或时长限制。",
+                "default": 30.0
+            },
+            "show_details": {
+                "description": "展开缓存与高级下载设置",
+                "type": "bool",
+                "default": false,
+                "hint": "仅控制配置项的展开显示，收起后仍按已保存的配置运行。"
+            },
+            "cache_dir": {
+                "description": "Docker 共享缓存目录（可选）",
+                "type": "string",
+                "hint": "Docker 环境可填写共享挂载目录。AstrBot 与 OneBot 协议端以同一路径读取该目录时，本地图片优先按文件路径发送。非 Docker 环境留空，自动使用插件数据目录。",
+                "default": "",
+                "condition": {
+                    "show_details": true
+                }
+            },
+            "max_concurrent": {
+                "description": "最大并发下载数",
+                "type": "int",
+                "hint": "建议 3–5；过大可能增加带宽和磁盘压力。",
+                "default": 5,
+                "condition": {
+                    "show_details": true
+                }
+            },
+            "video_duration_limit_reply": {
+                "description": "视频时长超限提示",
+                "type": "string",
+                "hint": "跳过超长视频时显示的提示，后附实际时长与上限；留空使用默认提示。",
+                "default": "视频时长超过配置上限，已跳过该视频。",
+                "condition": {
+                    "show_details": true
+                }
+            },
+            "large_video_threshold_mb": {
+                "description": "大视频阈值（MB）",
+                "type": "float",
+                "hint": "超过阈值的普通视频单独发送，不放入消息集合；有效上限 100 MB，填 0 不限制。",
+                "default": 100.0,
+                "condition": {
+                    "show_details": true
+                }
+            }
+        }
+    },
+    "proxy": {
+        "description": "代理设置",
+        "type": "object",
+        "hint": "填写代理地址并选择需要代理的请求。",
+        "items": {
+            "address": {
+                "description": "代理地址",
+                "type": "string",
+                "hint": "格式：http://host:port 或 https://host:port",
+                "default": ""
+            },
+            "uses": {
+                "description": "使用代理的用途",
+                "type": "list",
+                "options": [
+                    "font",
+                    "xiaoheihe_video",
+                    "tiktok",
+                    "youtube",
+                    "steam.parse",
+                    "steam.image",
+                    "steam.video",
+                    "twitter.parse",
+                    "twitter.image",
+                    "twitter.video",
+                    "pixiv",
+                    "github"
+                ],
+                "labels": [
+                    "字体资源下载使用代理",
+                    "直接解析小黑盒的视频下载使用代理",
+                    "TikTok 解析与下载使用代理",
+                    "YouTube 解析、视频与封面下载使用代理",
+                    "Steam · 解析",
+                    "Steam · 图片下载",
+                    "Steam · 视频下载",
+                    "Twitter/X · 解析",
+                    "Twitter/X · 图片下载",
+                    "Twitter/X · 视频下载",
+                    "Pixiv 解析与图片下载使用代理",
+                    "GitHub 解析使用代理"
+                ],
+                "default": [
+                    "xiaoheihe_video",
+                    "youtube",
+                    "steam.image",
+                    "steam.video",
+                    "twitter.image",
+                    "twitter.video"
+                ],
+                "hint": "仅对选中的请求使用代理地址。"
+            }
+        }
+    },
+    "media_relay": {
+        "description": "媒体中转",
+        "type": "object",
+        "hint": "仅增强已缓存到本地文件的媒体，不会强制下载所有媒体；关闭后下面的地址和有效期会被忽略。",
+        "items": {
+            "enable": {
+                "description": "启用",
+                "type": "bool",
+                "hint": "由 AstrBot HTTP 服务中转缓存中的本地媒体文件。",
+                "default": false
+            },
+            "callback_url": {
+                "description": "AstrBot 回调地址",
+                "type": "string",
+                "hint": "留空时使用 AstrBot 全局 callback_api_base；否则填写消息平台可达的地址，如 http://host:6185。跨服务器时需公网可达。",
+                "condition": {
+                    "enable": true
+                },
+                "default": ""
+            },
+            "ttl": {
+                "description": "中转缓存有效期（秒）",
+                "type": "int",
+                "hint": "最小 30 秒；到期后链接失效并清理缓存，建议至少 60 秒。",
+                "condition": {
+                    "enable": true
+                },
+                "default": 300
+            }
+        }
+    },
+    "admin": {
+        "description": "管理与调试",
+        "type": "object",
+        "items": {
+            "clean_cache_keyword": {
+                "description": "清理缓存关键词",
+                "type": "string",
+                "hint": "管理员私聊发送此关键词清除所有媒体缓存",
+                "default": "清理媒体"
+            },
+            "debug": {
+                "description": "调试模式",
+                "type": "bool",
+                "hint": "输出完整工作流详细日志",
+                "default": false
+            }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "bncr-astrbot-media-parser",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BNCR plugin index generator workspace",
+  "scripts": {
+    "build-plugin": "python3 tools/build_plugin.py",
+    "build-index": "node .github/workflows/generate_index.js"
+  }
+}
