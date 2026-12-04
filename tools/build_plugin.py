@@ -154,7 +154,8 @@ def _ensure_default_settings():
 
 
 '''
-    source = source.replace("RUNTIME_VERSION = 11\n", "RUNTIME_VERSION = 11\n" + helper, 1)
+    import re
+    source = re.sub(r"RUNTIME_VERSION = \d+\n", lambda _match: _match.group(0) + helper, source, count=1)
     # The original entry invokes this at import time, before the support bundle
     # has been extracted. Move it into main() after bootstrap.
     source = source.replace("_record_framework_load()\n\n\nasync def main", "async def main", 1)
