@@ -165,6 +165,7 @@ function createConfigService(root) {
       bridgeSettingsApply:'next_message',restartPerformed:false,
       browser:'not_adapted',
       ffmpeg:fs.existsSync(store.safe('tools/ffmpeg/launch.json')) ? 'private_tools_installed' : 'not_installed',
+      supportVersion:typeof status.support_version==='string'?status.support_version:'',
       runtimeVersion:active?status.runtime_version || 1:1};
   }
   function snapshot() {

@@ -6,6 +6,8 @@ from contextvars import ContextVar
 _DIRECT_LINKS: ContextVar[tuple] = ContextVar("bncr_media_direct_links", default=())
 _IMAGE_LINKS: ContextVar[tuple] = ContextVar("bncr_media_image_links", default=())
 _VIDEO_COVER_LINKS: ContextVar[tuple] = ContextVar("bncr_media_video_cover_links", default=())
+_VIDEO_PLATFORMS: ContextVar[tuple] = ContextVar("bncr_media_video_platforms", default=())
+_TIKTOK_COVERS: ContextVar[tuple] = ContextVar("bncr_media_tiktok_covers", default=())
 
 
 def normalize_media_url(value) -> str:
@@ -25,6 +27,8 @@ def clear_direct_links() -> None:
     _DIRECT_LINKS.set(())
     _IMAGE_LINKS.set(())
     _VIDEO_COVER_LINKS.set(())
+    _VIDEO_PLATFORMS.set(())
+    _TIKTOK_COVERS.set(())
 
 
 def set_direct_links(urls) -> None:
@@ -48,13 +52,37 @@ def set_image_links(urls) -> None:
 
 
 def set_video_cover_links(urls) -> None:
-    """记录当前消息每个视频对应的封面直链。"""
-    seen = []
+    """记录当前消息每个视频对应的封面直链（按视频槽位保留顺序，允许同封面多视频复用）。"""
+    kept = []
     for url in urls or ():
         text = normalize_media_url(url)
-        if text.startswith(("http://", "https://")) and text not in seen:
-            seen.append(text)
-    _VIDEO_COVER_LINKS.set(tuple(seen))
+        if text.startswith(("http://", "https://")):
+            kept.append(text)
+    _VIDEO_COVER_LINKS.set(tuple(kept))
+
+
+def set_video_platforms(platforms) -> None:
+    """记录当前消息每个视频对应的来源平台标识。"""
+    _VIDEO_PLATFORMS.set(tuple(str(p or "").strip().lower() for p in (platforms or ())))
+
+
+def add_tiktok_cover_hint(url) -> None:
+    """记录 TikTok 解析过程中提取到的视频封面（不修改上游返回字典结构）。"""
+    text = normalize_media_url(url)
+    if not text.startswith(("http://", "https://")):
+        return
+    existing = list(_TIKTOK_COVERS.get())
+    if text not in existing:
+        existing.append(text)
+        _TIKTOK_COVERS.set(tuple(existing))
+
+
+def get_tiktok_cover_hints() -> list:
+    return list(_TIKTOK_COVERS.get())
+
+
+def get_video_platforms() -> list:
+    return list(_VIDEO_PLATFORMS.get())
 
 
 def get_video_cover_links() -> list:

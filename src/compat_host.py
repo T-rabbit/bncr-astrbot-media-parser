@@ -53,9 +53,27 @@ async def _fetch_tiktok_page_with_aiohttp(parser, page_url: str):
             return None
 
 
+def _extract_tiktok_cover_from_html(html: str) -> str:
+    """从 TikTok 页面 JSON/meta 中提取封面地址（供 Markdown 视频封面展示）。"""
+    if not html:
+        return ""
+    for pattern in (
+        r'"originCover"\s*:\s*"([^"]+)"',
+        r'"cover"\s*:\s*"(https?:[^"]+)"',
+        r'property="og:image"\s+content="(https?://[^"]+)"',
+    ):
+        match = re.search(pattern, html)
+        if match:
+            raw = match.group(1).replace("\\u002F", "/").replace("\\/", "/")
+            if raw.startswith(("http://", "https://")):
+                return raw
+    return ""
+
+
 async def _fetch_tiktok_info_with_tikwm(parser, session, page_url: str):
-    """TikTok 页面/媒体 CDN 被 WAF 或代理 IP 拦截时的公开 API 后备。"""
+    """TikTok 页面/媒体 CDN 被 WAF 或代理 IP 拦截时的公开 API 后备（支持视频与图文）。"""
     from urllib.parse import quote
+    from media_links import add_tiktok_cover_hint
 
     proxy = parser._get_proxy() if hasattr(parser, "_get_proxy") else None
     api_url = "https://tikwm.com/api/?url=" + quote(page_url, safe="")
@@ -63,6 +81,7 @@ async def _fetch_tiktok_info_with_tikwm(parser, session, page_url: str):
         async with session.get(
             api_url, proxy=proxy,
             headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"},
+            timeout=25,
         ) as response:
             if response.status >= 400:
                 return None
@@ -72,9 +91,31 @@ async def _fetch_tiktok_info_with_tikwm(parser, session, page_url: str):
     data = (payload or {}).get("data") if isinstance(payload, dict) else None
     if not isinstance(data, dict):
         return None
-    play = str(data.get("play") or data.get("wmplay") or "").strip()
-    if not play:
-        return None
+
+    raw_images = data.get("images")
+    gallery_images = []
+    if isinstance(raw_images, list):
+        for img in raw_images:
+            img_url = str(img or "").strip()
+            if img_url.startswith(("http://", "https://")) and img_url not in gallery_images:
+                gallery_images.append(img_url)
+    is_gallery = bool(gallery_images)
+
+    video_candidates = []
+    if not is_gallery:
+        for key in ("hdplay", "play", "wmplay"):
+            candidate = str(data.get(key) or "").strip()
+            if candidate.startswith(("http://", "https://")) and candidate not in video_candidates:
+                video_candidates.append(candidate)
+        if not video_candidates:
+            return None
+
+    for cover_key in ("origin_cover", "cover", "ai_dynamic_cover"):
+        cover_val = str(data.get(cover_key) or "").strip()
+        if cover_val.startswith(("http://", "https://")):
+            add_tiktok_cover_hint(cover_val)
+            break
+
     author = data.get("author") if isinstance(data.get("author"), dict) else {}
     unique_id = str(author.get("unique_id") or "").strip()
     nickname = str(author.get("nickname") or "").strip()
@@ -85,9 +126,9 @@ async def _fetch_tiktok_info_with_tikwm(parser, session, page_url: str):
         "author": author_text or "TikTok",
         "author_avatar_url": str(author.get("avatar") or ""),
         "timestamp": parser._format_timestamp(data.get("create_time")),
-        "video_url_list": [play],
-        "image_url_lists": [],
-        "is_gallery": False,
+        "video_url_list": video_candidates,
+        "image_url_lists": [[img] for img in gallery_images],
+        "is_gallery": is_gallery,
         "display_url": page_url,
         "user_agent": str(getattr(parser, "tiktok_headers", {}).get("User-Agent") or "Mozilla/5.0"),
         "use_image_proxy": bool(getattr(parser, "use_proxy", False)),
@@ -310,7 +351,15 @@ class PluginHost:
     @staticmethod
     def _install_direct_link_hook(instance):
         """包装原版解析调用，记录本次视频CDN直链；不改上游源码。"""
-        from media_links import normalize_media_url, set_direct_links, set_image_links, set_video_cover_links
+        from media_links import (
+            add_tiktok_cover_hint,
+            get_tiktok_cover_hints,
+            normalize_media_url,
+            set_direct_links,
+            set_image_links,
+            set_video_cover_links,
+            set_video_platforms,
+        )
 
         manager = getattr(instance, "parser_manager", None)
         if manager is None or not hasattr(manager, "parse_text") or getattr(manager, "_bncr_direct_link_hook", False):
@@ -325,6 +374,10 @@ class PluginHost:
                     original_fetch_info = parser.fetch_tiktok_info
 
                     async def fetch_info_with_fallback(self, session, page_url, response_text=None, _original=original_fetch_info):
+                        if response_text:
+                            cover_hint = _extract_tiktok_cover_from_html(response_text)
+                            if cover_hint:
+                                add_tiktok_cover_hint(cover_hint)
                         result = await _original(session, page_url, response_text=response_text)
                         if result:
                             return result
@@ -339,11 +392,16 @@ class PluginHost:
             result = await original(text, *args, **kwargs)
             try:
                 urls = []
+                platforms = []
                 image_urls = []
                 video_covers = []
+                tiktok_covers = get_tiktok_cover_hints()
+                tiktok_cover_idx = 0
                 for item in result or []:
                     if not isinstance(item, dict):
                         continue
+                    platform_name = str(item.get("platform") or "").strip().lower()
+                    item_video_count = 0
                     for group in item.get("video_urls") or []:
                         candidates = group if isinstance(group, (list, tuple)) else [group]
                         # 每个视频只保留第一条可直接访问的候选，避免把同一视频的 85 个清晰度全发出去。
@@ -351,6 +409,8 @@ class PluginHost:
                             normalized = normalize_media_url(candidate)
                             if normalized.startswith(("http://", "https://")):
                                 urls.append(normalized)
+                                platforms.append(platform_name)
+                                item_video_count += 1
                                 break
                     for group in item.get("image_urls") or []:
                         candidates = group if isinstance(group, (list, tuple)) else [group]
@@ -368,11 +428,15 @@ class PluginHost:
                             if normalized.startswith(("http://", "https://")):
                                 covers.append(normalized)
                                 break
-                    video_count = len(item.get("video_urls") or [])
+                    if not covers and platform_name == "tiktok" and item_video_count > 0 and tiktok_cover_idx < len(tiktok_covers):
+                        covers.append(tiktok_covers[tiktok_cover_idx])
+                        tiktok_cover_idx += 1
+                    video_count = item_video_count or len(item.get("video_urls") or [])
                     if len(covers) == 1 and video_count > 1:
                         covers = covers * video_count
                     video_covers.extend(covers)
                 set_direct_links(urls)
+                set_video_platforms(platforms)
                 set_image_links(image_urls)
                 set_video_cover_links(video_covers)
             except Exception:

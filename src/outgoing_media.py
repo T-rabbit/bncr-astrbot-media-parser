@@ -9,7 +9,7 @@ import time
 import uuid
 from urllib.parse import urlparse
 
-from media_links import get_direct_links, get_image_links, get_video_cover_links
+from media_links import get_direct_links, get_image_links, get_video_cover_links, get_video_platforms
 
 
 _COPY_LOCK = threading.Lock()
@@ -289,8 +289,11 @@ class OutboxSender:
             # 视频统一用一条 Markdown 聚合，单视频和多视频都适用。
             # 等最后一条视频到达后再发送，才能把所有本地副本的服务器地址一起列出。
             direct = links[self._video_index] if self._video_index < len(links) else (links[0] if links else "")
+            platforms = get_video_platforms()
+            video_platform = platforms[self._video_index] if self._video_index < len(platforms) else (platforms[0] if platforms else "")
+            host_lower = (urlparse(direct).hostname or "").lower() if direct else ""
             chosen = direct
-            if local and retained and direct and "tiktok" in (urlparse(direct).hostname or "").lower():
+            if local and retained and direct and (video_platform == "tiktok" or "tiktok" in host_lower or "tikwm" in host_lower):
                 server = self._server_url(retained)
                 if server:
                     chosen = server

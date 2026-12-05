@@ -2,9 +2,9 @@ r"""
 # @author local
 # @name astrbot_compat
 # @team local
-# @version 0.1.0
+# @version 0.2.0
 # @rule (?:https?://[^\s]+|^AstrBot兼容状态$|^\[(?:卡片消息|QQ小程序)\]|^\[CQ:json|^\s*\{[\s\S]*"(?:meta|ark_data)")
-# @description AstrBot 插件受限兼容宿主（首批测试）
+# @description AstrBot 插件受限兼容宿主
 # @admin False
 # @disable False
 # @classification ["Service"]
@@ -16,7 +16,9 @@ import asyncio
 import logging
 import os
 from pathlib import Path
+import re
 import sys
+import traceback
 
 
 # 兼容包与第三方插件必须在加载器扫描目录以外，避免逐文件重复加载。
@@ -30,8 +32,10 @@ if str(DEPS) not in sys.path:
 
 _host = None
 _lock = asyncio.Lock()
+_framework_recorded_pid = None
+_runtime_status_key = None
 logger = logging.getLogger("bncr.astrbot.entry")
-RUNTIME_VERSION = 12
+RUNTIME_VERSION = 13
 
 
 def _relay_media_base(value):
@@ -44,23 +48,77 @@ def _relay_media_base(value):
     return text + "/astrbot/media"
 
 
+def _safe_failure_location(failure):
+    """提取不含消息正文与凭据的异常栈位置（文件名:行号:函数名）。"""
+    tb = getattr(failure, "__traceback__", None)
+    if tb is None:
+        return "unknown"
+    frames = traceback.extract_tb(tb)
+    if not frames:
+        return "unknown"
+    chosen = frames[-1]
+    base_str = str(BASE)
+    for frame in reversed(frames):
+        filename = str(frame.filename or "")
+        if filename.startswith(base_str) or filename == __file__:
+            chosen = frame
+            break
+    name = Path(chosen.filename or "unknown").name
+    func = re.sub(r"[^A-Za-z0-9_<>.]", "", str(chosen.name or ""))
+    return f"{name}:{chosen.lineno}:{func}"
+
+
 def _record_framework_load():
-    """仅在 BNCR 注入框架符号时记录进程身份，不作为消息送达证据。"""
+    """仅在 BNCR 注入框架符号时记录进程身份，同进程不重复写盘。"""
+    global _framework_recorded_pid
     try:
         runtime = sysMethod  # 由 Bncr2python 在加载普通插件时注入。
     except NameError:
         return
     if runtime is None:
         return
+    pid = os.getpid()
+    target = BASE / "framework-load.json"
+    if _framework_recorded_pid == pid and target.is_file():
+        return
     import json
     import tempfile
     from runtime_scope import plugin_scope
     with plugin_scope(BASE):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False) as stream:
-            json.dump({"pid": os.getpid(), "module": __name__,
+        BASE.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=BASE, delete=False) as stream:
+            json.dump({"pid": pid, "module": __name__,
                        "framework_symbol_injected": True}, stream, ensure_ascii=False)
             temporary = stream.name
-        os.replace(temporary, BASE / "framework-load.json")
+        os.replace(temporary, target)
+    _framework_recorded_pid = pid
+
+
+def _ensure_runtime_status():
+    """只由真正处理消息的进程写入状态文件，同进程同版本不重复落盘。"""
+    global _runtime_status_key
+    key = (os.getpid(), RUNTIME_VERSION)
+    target = BASE / "runtime-status.json"
+    if _runtime_status_key == key and target.is_file():
+        return
+    import json
+    import tempfile
+    from runtime_scope import plugin_scope
+    with plugin_scope(BASE):
+        BASE.mkdir(parents=True, exist_ok=True, mode=0o700)
+        payload = {
+            "pid": os.getpid(),
+            "runtime_version": RUNTIME_VERSION,
+            "config_reload": "next_message",
+        }
+        support_ver = globals().get("SUPPORT_VERSION")
+        if isinstance(support_ver, str) and support_ver:
+            payload["support_version"] = support_ver
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=BASE, delete=False) as stream:
+            json.dump(payload, stream, ensure_ascii=False)
+            runtime_status = stream.name
+        os.replace(runtime_status, target)
+    _runtime_status_key = key
 
 
 _record_framework_load()
@@ -94,17 +152,10 @@ async def main(sender):
                     target_logger.setLevel(logging.WARNING)
                 target_logger.propagate = False
 
-        # 只由真正处理到管理员消息的进程写入，不把启动尝试误当成接管成功。
-        with plugin_scope(BASE):
-            import tempfile
-            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=BASE, delete=False) as stream:
-                json.dump({"pid": os.getpid(), "runtime_version": RUNTIME_VERSION,
-                           "config_reload": "next_message"}, stream)
-                runtime_status = stream.name
-            os.replace(runtime_status, BASE / "runtime-status.json")
+        _ensure_runtime_status()
 
         settings_path = BASE / "settings.json"
-        settings = json.loads(settings_path.read_text()) if settings_path.is_file() else {}
+        settings = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.is_file() else {}
         if not isinstance(settings, dict):
             raise ValueError("设置必须是 JSON 对象")
         if sender.getMsg().strip() == "AstrBot兼容状态":
@@ -112,11 +163,25 @@ async def main(sender):
                 return "next"
             enabled = settings.get("enabled") is True
             config_path = BASE / "data/config/astrbot_plugin_media_parser_config.json"
-            saved_config = json.loads(config_path.read_text()) if config_path.is_file() else {}
+            saved_config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
             rendering = saved_config.get("message", {}).get("text_metadata", {}).get("render_to_image", False) is True
-            await sender.reply(f"AstrBot兼容层：{'开启' if enabled else '关闭'}；"
-                               f"运行版本：{RUNTIME_VERSION}；已保存文字转图：{'开启' if rendering else '关闭'}；"
-                               "配置将在下一条链接处理前重新读取。图片/视频实际送达仍以平台显示为准。")
+            video_mode = str(settings.get("video_mode") or "url_and_link")
+            image_mode = str(settings.get("image_mode") or "original")
+            has_public = bool(str(settings.get("public_base_url") or "").strip())
+            support_ver = globals().get("SUPPORT_VERSION") or ""
+            extra_parts = [
+                f"视频模式：{video_mode}",
+                f"图片模式：{image_mode}",
+                f"公网副本：{'已配置' if has_public else '未配置'}",
+            ]
+            if support_ver:
+                extra_parts.append(f"支持包：{support_ver}")
+            await sender.reply(
+                f"AstrBot兼容层：{'开启' if enabled else '关闭'}；"
+                f"运行版本：{RUNTIME_VERSION}；已保存文字转图：{'开启' if rendering else '关闭'}；"
+                + "；".join(extra_parts)
+                + "；配置将在下一条链接处理前重新读取。图片/视频实际送达仍以平台显示为准。"
+            )
             return "next"
         if settings.get("enabled") is not True:
             return "next"
@@ -129,8 +194,8 @@ async def main(sender):
             if _host is None:
                 _host = PluginHost(BASE / "plugins", BASE / "data",
                                    self_id=str(settings.get("self_id", "")),
-                                    runtime_root=BASE, config_transform=media_parser_config,
-                                    message_preprocessor=prepare_card_sender)
+                                   runtime_root=BASE, config_transform=media_parser_config,
+                                   message_preprocessor=prepare_card_sender)
         video_mode = str(settings.get("video_mode") or "url_and_link")
         image_mode = str(settings.get("image_mode") or "original")
         public_base_url = str(settings.get("public_base_url") or "")
@@ -138,7 +203,7 @@ async def main(sender):
         try:
             plugin_config_path = BASE / "data/config/astrbot_plugin_media_parser_config.json"
             if plugin_config_path.is_file():
-                loaded = json.loads(plugin_config_path.read_text())
+                loaded = json.loads(plugin_config_path.read_text(encoding="utf-8"))
                 if isinstance(loaded, dict) and isinstance(loaded.get("media_relay"), dict):
                     relay_config = loaded["media_relay"]
         except (OSError, ValueError):
@@ -162,8 +227,9 @@ async def main(sender):
     except asyncio.CancelledError:
         raise
     except Exception as failure:
-        # 不能把远程正文、Cookie 或配置原值打印进日志。
+        # 不能把远程正文、Cookie 或配置原值打印进日志，仅记录异常类型与代码栈位置。
         if logger.handlers:
-            logger.error("AstrBot兼容处理失败，异常类型：%s", type(failure).__name__)
+            logger.error("AstrBot兼容处理失败，异常类型：%s，位置：%s",
+                         type(failure).__name__, _safe_failure_location(failure))
         await sender.reply("插件处理未完成，请检查专属运行日志；本次没有确认媒体送达。")
     return "next"

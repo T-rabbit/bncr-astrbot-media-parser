@@ -1,4 +1,4 @@
-name: 生成 插件市场所需 索引
+name: 构建校验与生成插件市场索引
 
 permissions:
   contents: write
@@ -8,6 +8,9 @@ on:
     paths:
       - 'Adapter/**'
       - 'plugins/**'
+      - 'src/**'
+      - 'web/**'
+      - 'tools/**'
   workflow_dispatch:
 
 jobs:
@@ -16,29 +19,40 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: 设置 Node.js
-        uses: actions/setup-node@v2
+      - name: 设置 Python 3.11
+        uses: actions/setup-python@v5
         with:
-          node-version: '14'
+          python-version: '3.11'
+
+      - name: 设置 Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: 安装依赖
         run: npm install
 
-      - name: 由Actions自动生成插件市场所需JSON索引
+      - name: 校验单文件插件确定性打包与语法
+        run: |
+          python3 -m py_compile src/*.py src/astrbot/api/*.py tools/build_plugin.py
+          python3 tools/build_plugin.py
+          python3 -m py_compile plugins/python/AstrBotMediaParser.py
+
+      - name: 生成插件市场所需 JSON 索引
         run: node .github/workflows/generate_index.js
 
       - name: 提交并推送更改
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add publicFileIndex.json
+          git add plugins/python/AstrBotMediaParser.py publicFileIndex.json
           if git diff --cached --quiet; then
-            echo '索引无变化，无需提交'
+            echo '构建产物与索引均与仓库一致，无需提交'
             exit 0
           fi
-          git commit -m '由Actions自动生成插件市场所需JSON索引'
+          git commit -m 'chore: 自动同步单文件插件与插件市场JSON索引'
           git push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
