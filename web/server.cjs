@@ -362,6 +362,12 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (_) { throw error(400,'需要有效的JSON'); }
 }
 
+function isTrustedLanIp(ip) {
+  const addr = String(ip || "").trim().replace(/^::ffff:/i, "");
+  const m = /^192\.168\.8\.(\d{1,3})$/.exec(addr);
+  return Boolean(m && Number(m[1]) >= 0 && Number(m[1]) <= 255);
+}
+
 function createHandler({root,allowedHosts=ALLOWED_HOSTS}) {
   const service = createConfigService(root);
   const accessKey = ensureAccessKey(root);
@@ -399,15 +405,22 @@ function createHandler({root,allowedHosts=ALLOWED_HOSTS}) {
       if (failures.size>512) for (const [key,record] of failures) if (record.until<now) failures.delete(key);
       const bucket=failures.get(ip);
       if (bucket && bucket.until>now && bucket.count>=12) throw error(429,'尝试次数过多，请一分钟后重试');
-      const provided=String(req.headers.authorization || '');
-      const expected='Bearer '+accessKey;
-      const a=Buffer.from(provided),b=Buffer.from(expected);
-      if (a.length!==b.length || !crypto.timingSafeEqual(a,b)) {
-        failures.set(ip,bucket && bucket.until>now ? {count:bucket.count+1,until:bucket.until} : {count:1,until:now+60000});
-        throw error(401,'请输入有效的专属访问码');
+      const lanTrusted = isTrustedLanIp(ip);
+      if (!lanTrusted) {
+        const provided=String(req.headers.authorization || '');
+        const expected='Bearer '+accessKey;
+        const a=Buffer.from(provided),b=Buffer.from(expected);
+        if (a.length!==b.length || !crypto.timingSafeEqual(a,b)) {
+          failures.set(ip,bucket && bucket.until>now ? {count:bucket.count+1,until:bucket.until} : {count:1,until:now+60000});
+          throw error(401,'请输入有效的专属访问码');
+        }
+        failures.delete(ip);
       }
-      failures.delete(ip);
-      if (req.method === 'GET') return reply(res,200,service.state());
+      if (req.method === 'GET') {
+        const data = service.state();
+        if (lanTrusted) data.lanBypass = true;
+        return reply(res,200,data);
+      }
       if (req.method !== 'POST') throw error(405,'不支持此请求方法');
       if (!req.headers.origin) throw error(403,'保存配置需要同源页面请求');
       if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw error(415,'保存需要JSON格式');

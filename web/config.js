@@ -11,6 +11,7 @@
 
   const state = {
     accessCode: '',
+    lanBypass: false,
     schema: null,
     values: {},
     baselineValues: {},
@@ -96,7 +97,8 @@
   }
 
   async function apiRequest(method, body) {
-    const headers = { Authorization: `Bearer ${state.accessCode}`, Accept: 'application/json' };
+    const headers = { Accept: 'application/json' };
+    if (state.accessCode) headers.Authorization = `Bearer ${state.accessCode}`;
     const options = { method, headers, cache: 'no-store' };
     if (body !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -184,7 +186,7 @@
       statVersion.textContent = `运行版本 v${ver}${sup}`;
     }
     if (runtimeBadge) {
-      runtimeBadge.textContent = `运行版本 v${rt.runtimeVersion || 1}`;
+      runtimeBadge.textContent = `运行版本 v${rt.runtimeVersion || 1}${state.lanBypass ? ' · 内网免密' : ''}`;
       runtimeBadge.hidden = !state.revision;
     }
 
@@ -252,7 +254,7 @@
     savedState.className = `state-pill${dirty ? ' dirty' : state.revision ? ' saved' : ''}`;
     saveButton.disabled = state.busy || !state.revision || !dirty;
     if (discardButton) discardButton.disabled = state.busy || !dirty;
-    if (lockButton) lockButton.hidden = !state.revision;
+    if (lockButton) lockButton.hidden = !state.revision || state.lanBypass;
     updateFieldDirtyIndicators();
     updateStatusDashboard(dirtyCount);
     if (state.filter === 'dirty') applyConditionsAndSearch();
@@ -834,6 +836,7 @@
       video_mode: 'url_and_link', image_mode: 'original', public_base_url: ''
     });
     state.baselineSettings = clone(state.settings);
+    state.lanBypass = payload.lanBypass === true;
     state.runtime = payload.runtime || {};
     state.revision = payload.revision;
     state.configuredSecrets = new Set(Array.isArray(payload.configuredSecrets) ? payload.configuredSecrets : []);
@@ -881,7 +884,7 @@
     showMessage('已清除当前页面内存中的访问码。', '');
   }
 
-  async function loadConfig(preserveMessage = false) {
+  async function loadConfig(preserveMessage = false, { silentAuthFail = false } = {}) {
     const previousMessage = preserveMessage ? messageBanner.textContent : '';
     markBusy(true);
     try {
@@ -894,11 +897,12 @@
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
         state.accessCode = '';
+        state.lanBypass = false;
         state.revision = '';
         workspace.hidden = true;
         authPanel.hidden = false;
-        showMessage(error.message || '访问码无效或无权访问，请重新输入。', 'error');
-      } else {
+        if (!silentAuthFail) showMessage(error.message || '访问码无效或无权访问，请重新输入。', 'error');
+      } else if (!silentAuthFail) {
         showMessage(error.message || '读取配置失败。', 'error');
       }
     } finally {
@@ -1028,5 +1032,6 @@
   } else {
     configPage.hidden = false;
     landingPage.hidden = true;
+    void loadConfig(false, { silentAuthFail: true });
   }
 })();
