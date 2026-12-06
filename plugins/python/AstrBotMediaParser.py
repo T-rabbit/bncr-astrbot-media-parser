@@ -36,7 +36,7 @@ _lock = asyncio.Lock()
 _framework_recorded_pid = None
 _runtime_status_key = None
 logger = logging.getLogger("bncr.astrbot.entry")
-RUNTIME_VERSION = 13
+RUNTIME_VERSION = 14
 import threading as _threading
 SUPPORT_VERSION = '1.1.0-974d84002865'
 SUPPORT_B64 = (
@@ -7247,6 +7247,27 @@ def _bootstrap_once():
 
 
 
+_MEDIA_TRIGGER_RE = re.compile(
+    r'(?:https?://[^\s]+|\[(?:卡片消息|QQ小程序)\]|\[CQ:json|\{[\s\S]*"(?:meta|ark_data)")'
+)
+
+
+def _should_skip_qqbot_quote(sender):
+    """qqBot 引用/回复消息若链接或卡片仅来自被引用内容，则必须包含“解析”关键词才触发。"""
+    if str(sender.getFrom() or "") != "qqBot":
+        return False
+    msg_info = getattr(sender, "msgInfo", None)
+    if not isinstance(msg_info, dict) or "rawMsg" not in msg_info:
+        return False
+    raw_msg = str(msg_info.get("rawMsg") or "").strip()
+    full_msg = str(sender.getMsg() or "").strip()
+    if not _MEDIA_TRIGGER_RE.search(full_msg):
+        return False
+    if _MEDIA_TRIGGER_RE.search(raw_msg):
+        return False
+    return "解析" not in raw_msg
+
+
 def _relay_media_base(value):
     """把媒体中转回调根地址规范成公网媒体路由前缀。"""
     text = str(value or "").strip().rstrip("/")
@@ -7397,6 +7418,8 @@ async def main(sender):
         if not isinstance(platforms, list):
             raise ValueError("平台白名单必须是列表")
         if platforms and str(sender.getFrom()) not in platforms:
+            return "next"
+        if _should_skip_qqbot_quote(sender):
             return "next"
         async with _lock:
             if _host is None:
